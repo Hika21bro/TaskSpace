@@ -370,3 +370,45 @@ label input {
 .handle:active {
   cursor: grabbing;
 }
+.hero {
+  background:
+    url("./summit.svg") right bottom / auto 100% no-repeat,
+    linear-gradient(112deg, #354dd4, #688afa);
+  box-shadow: 0 10px 24px #3958c622;
+}
+.empty svg {
+  border-radius: 24px;
+  padding: 17px;
+  background: var(--soft);
+  transform: rotate(-7deg);
+  width: 84px;
+  height: 84px;
+  box-shadow: 6px 6px 0 #708cef20;
+}
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+  .hero {
+    background-size:
+      58% auto,
+      cover;
+  }
+}
+@media (max-width: 550px) {
+  .hero {
+    background-size:
+      65% auto,
+      cover;
+  }
+  .hero h2 {
+    font-size: 15px;
+  }
+  .hero p {
+    font-size: 12px;
+  }
+  progress {
+    width: 39%;
+  }
+}
