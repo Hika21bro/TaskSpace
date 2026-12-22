@@ -97,6 +97,7 @@ export default function App() {
         </section>
         {visible.length ? (
           <List
+            reorder={filter === "all" ? save : undefined}
             tasks={visible}
             l={l}
             locale={locale}

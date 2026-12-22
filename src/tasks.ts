@@ -1,3 +1,4 @@
+import { arrayMove } from "@dnd-kit/sortable";
 export interface Task {
   id: string;
   title: string;
@@ -90,4 +91,13 @@ export function progress(tasks: Task[]) {
     done,
     percent: tasks.length ? Math.round((done * 100) / tasks.length) : 0,
   };
+}
+export function moveTask(tasks: Task[], from: string, to: string) {
+  const index = (id: string) => tasks.findIndex((t) => t.id === id);
+  if (index(from) < 0 || index(to) < 0) return tasks;
+  return arrayMove(tasks, index(from), index(to)).map((t, order) =>
+    order === t.order
+      ? t
+      : { ...t, order, updatedAt: new Date().toISOString() },
+  );
 }

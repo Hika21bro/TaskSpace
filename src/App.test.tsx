@@ -98,3 +98,19 @@ test("restores preferences", async () => {
   expect(document.documentElement.dataset.theme).toBe("dark");
   expect(button("New task")).toBeTruthy();
 });
+import { moveTask } from "./tasks";
+test("loads reordered tasks and hides handles when filtered", async () => {
+  const tasks = moveTask(
+    [create("A", 0), create("B", 1)].map((t) => ({ ...t, id: t.title })),
+    "B",
+    "A",
+  );
+  expect(tasks.map((t) => t.order)).toEqual([0, 1]);
+  localStorage.setItem("taskspace.tasks.v1", JSON.stringify(tasks.reverse()));
+  reload();
+  expect(screen.getAllByRole("checkbox")[0].getAttribute("aria-label")).toBe(
+    "B",
+  );
+  await u.click(screen.getByText("Активные", { selector: "aside button" }));
+  expect(screen.queryByRole("button", { name: "Переместить B" })).toBeNull();
+});

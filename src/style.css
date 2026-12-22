@@ -362,3 +362,11 @@ label input {
     transition: none;
   }
 }
+.handle {
+  touch-action: none;
+  cursor: grab;
+  padding: 10px 4px;
+}
+.handle:active {
+  cursor: grabbing;
+}
