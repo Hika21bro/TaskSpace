@@ -44,7 +44,9 @@ export function create(
 ): Task {
   const now = new Date().toISOString();
   return {
-    id: crypto.randomUUID(),
+    id:
+      crypto.randomUUID?.() ??
+      Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
     title: title.trim(),
     completed: false,
     createdAt: now,
@@ -100,4 +102,17 @@ export function moveTask(tasks: Task[], from: string, to: string) {
       ? t
       : { ...t, order, updatedAt: new Date().toISOString() },
   );
+}
+export function appendTask(
+  tasks: Task[],
+  title: string,
+  dueDate: string | null,
+) {
+  const next = (tasks.at(-1)?.order ?? -1) + 1;
+  if (Number.isSafeInteger(next))
+    return [...tasks, create(title, next, dueDate)];
+  return [
+    ...tasks.map((t, order) => ({ ...t, order })),
+    create(title, tasks.length, dueDate),
+  ];
 }

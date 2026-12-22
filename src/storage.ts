@@ -21,19 +21,25 @@ export function useStored<T>(
   const [error, setError] = useState(initial.raw === undefined);
   function save(next: T) {
     setValue(next);
-    try {
-      if (
-        last.current === undefined ||
-        localStorage.getItem(key) !== last.current
-      )
-        throw Error();
-      const raw = JSON.stringify(next);
-      localStorage.setItem(key, raw);
-      last.current = raw;
-      setError(false);
-    } catch {
-      setError(true);
+    function write() {
+      try {
+        if (
+          last.current === undefined ||
+          localStorage.getItem(key) !== last.current
+        )
+          throw Error();
+        const raw = JSON.stringify(next);
+        localStorage.setItem(key, raw);
+        last.current = raw;
+        setError(false);
+      } catch {
+        setError(true);
+      }
     }
+    // Serialize the snapshot check and the write across same-origin tabs.
+    if (navigator.locks) {
+      void navigator.locks.request(key, write).catch(() => setError(true));
+    } else write();
   }
   return { value, save, error };
 }

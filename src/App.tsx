@@ -4,7 +4,7 @@ import { useStored } from "./storage";
 import { useSettings } from "./settings";
 import { messages } from "./i18n";
 import {
-  create,
+  appendTask,
   update,
   validTasks,
   filters,
@@ -124,10 +124,7 @@ export default function App() {
           submit={(title, dueDate) => {
             if (editing) save(update(tasks, editing.id, { title, dueDate }));
             else {
-              save([
-                ...tasks,
-                create(title, (tasks.at(-1)?.order ?? -1) + 1, dueDate),
-              ]);
+              save(appendTask(tasks, title, dueDate));
               select("all");
             }
             edit(undefined);

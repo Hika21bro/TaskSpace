@@ -114,3 +114,65 @@ test("loads reordered tasks and hides handles when filtered", async () => {
   await u.click(screen.getByText("Активные", { selector: "aside button" }));
   expect(screen.queryByRole("button", { name: "Переместить B" })).toBeNull();
 });
+test("blocked storage keeps the app usable and warns", async () => {
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw Error();
+  });
+  reload();
+  await add("Offline");
+  expect(box()).toBeTruthy();
+  expect(screen.getByRole("alert")).toBeTruthy();
+});
+test("does not replace changes from another tab", async () => {
+  reload();
+  const raw = JSON.stringify([create("Other", 0)]);
+  localStorage.setItem("taskspace.tasks.v1", raw);
+  await add("This tab");
+  expect(localStorage.getItem("taskspace.tasks.v1")).toBe(raw);
+  expect(screen.getByRole("alert")).toBeTruthy();
+});
+test("bad preferences do not block tasks", async () => {
+  localStorage.setItem("taskspace.settings.v1", "null");
+  reload();
+  await add("Keep");
+  reload();
+  expect(box()).toBeTruthy();
+  expect(localStorage.getItem("taskspace.settings.v1")).toBe("null");
+});
+import { appendTask, validTasks } from "./tasks";
+test("appending after the largest safe order remains readable", () => {
+  const original = create("A", Number.MAX_SAFE_INTEGER);
+  const result = appendTask([original], "B", null);
+  expect(validTasks(result)).toBe(true);
+  expect(result.map((t) => t.order)).toEqual([0, 1]);
+});
+test("clears stale date errors after correction", async () => {
+  reload();
+  await u.click(button("Новая задача"));
+  await u.type(screen.getByRole("textbox"), "A");
+  const date = screen.getByLabelText("Срок выполнения");
+  fireEvent.change(date, { target: { value: "10000-01-01" } });
+  await u.click(button("Добавить"));
+  expect(screen.getByRole("alert")).toBeTruthy();
+  fireEvent.change(date, { target: { value: "2027-01-01" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+test("checks the snapshot inside the exclusive lock", async () => {
+  const request = vi.fn(async (key: string, write: () => void) => {
+    localStorage.setItem(key, "[]");
+    write();
+  });
+  Object.defineProperty(navigator, "locks", {
+    value: { request },
+    configurable: true,
+  });
+  try {
+    reload();
+    await add("Test");
+    expect(request).toHaveBeenCalledOnce();
+    expect(localStorage.getItem("taskspace.tasks.v1")).toBe("[]");
+    expect(screen.getByRole("alert")).toBeTruthy();
+  } finally {
+    Reflect.deleteProperty(navigator, "locks");
+  }
+});

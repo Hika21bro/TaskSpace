@@ -24,6 +24,7 @@ export function Editor({
   return (
     <dialog ref={ref} aria-labelledby="editor" onCancel={close}>
       <form
+        onChange={() => setError(false)}
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
