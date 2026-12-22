@@ -10,6 +10,7 @@ afterEach(() => {
 const u = userEvent.setup();
 const button = (name: string) => screen.getByRole("button", { name });
 async function add(title: string) {
+  await u.click(button("Новая задача"));
   await u.type(screen.getByRole("textbox"), title);
   await u.click(button("Добавить"));
 }
@@ -52,4 +53,48 @@ test("warns on quota failure", async () => {
   reload();
   await add("New");
   expect(screen.getByRole("alert")).toBeTruthy();
+});
+import { progress, matches, create, dateKey } from "./tasks";
+import { fireEvent } from "@testing-library/react";
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+};
+test("edit and change due date", async () => {
+  reload();
+  await add("Old");
+  await u.click(button("Изменить"));
+  await u.clear(screen.getByRole("textbox"));
+  await u.type(screen.getByRole("textbox"), "New");
+  fireEvent.change(screen.getByLabelText("Срок выполнения"), {
+    target: { value: "2020-01-01" },
+  });
+  await u.click(button("Сохранить"));
+  reload();
+  expect(screen.getByText("New")).toBeTruthy();
+  await u.click(screen.getByText("Просроченные", { selector: "aside button" }));
+  expect(box()).toBeTruthy();
+});
+test("local dates, filters and progress", () => {
+  const d = dateKey(new Date(2026, 1, 1, 0, 1));
+  expect(d).toBe("2026-02-01");
+  const a = create("a", 0, d),
+    b = { ...create("b", 1, "2020-01-01"), completed: true };
+  expect(progress([]).percent).toBe(0);
+  expect(progress([a, b]).percent).toBe(50);
+  expect(
+    matches(a, "today", d) && matches(a, "active", d) && matches(b, "done", d),
+  ).toBe(true);
+  expect(matches(a, "late", d) || matches(b, "late", d)).toBe(false);
+  expect(matches(a, "late", "2026-02-02")).toBe(true);
+});
+test("restores preferences", async () => {
+  reload();
+  await u.click(button("Тёмная"));
+  await u.click(button("EN"));
+  reload();
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(button("New task")).toBeTruthy();
 });

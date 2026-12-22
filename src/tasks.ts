@@ -61,3 +61,33 @@ export function update(
     t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t,
   );
 }
+export function dateKey(d = new Date()) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+export const filters = ["all", "today", "active", "done", "late"] as const;
+export type Filter = (typeof filters)[number];
+export function matches(t: Task, f: Filter, today: string) {
+  switch (f) {
+    case "all":
+      return true;
+    case "today":
+      return t.dueDate === today;
+    case "active":
+      return !t.completed;
+    case "done":
+      return t.completed;
+    case "late":
+      return !t.completed && !!t.dueDate && t.dueDate < today;
+  }
+}
+export function progress(tasks: Task[]) {
+  const done = tasks.filter((t) => t.completed).length;
+  return {
+    done,
+    percent: tasks.length ? Math.round((done * 100) / tasks.length) : 0,
+  };
+}
