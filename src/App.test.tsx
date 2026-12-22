@@ -176,3 +176,19 @@ test("checks the snapshot inside the exclusive lock", async () => {
     Reflect.deleteProperty(navigator, "locks");
   }
 });
+test("pagehide flushes the latest pending change before navigation", async () => {
+  Object.defineProperty(navigator, "locks", {
+    value: { request: () => new Promise(() => {}) },
+    configurable: true,
+  });
+  try {
+    reload();
+    await add("Pending");
+    await u.click(box());
+    window.dispatchEvent(new Event("pagehide"));
+    reload();
+    expect(box().checked).toBe(true);
+  } finally {
+    Reflect.deleteProperty(navigator, "locks");
+  }
+});

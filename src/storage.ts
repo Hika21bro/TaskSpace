@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 function read<T>(key: string, fallback: T, valid: (x: unknown) => x is T) {
   try {
     const raw = localStorage.getItem(key);
@@ -19,9 +19,29 @@ export function useStored<T>(
   const last = useRef(initial.raw);
   const [value, setValue] = useState(initial.value);
   const [error, setError] = useState(initial.raw === undefined);
+  const pending = useRef<null | (() => void)>(null);
+  useEffect(() => {
+    // Navigation may cancel a queued lock request before its callback runs.
+    const flush = () => pending.current?.();
+    const changed = (event: StorageEvent) => {
+      if (
+        (event.key === key || event.key === null) &&
+        event.newValue !== last.current
+      )
+        setError(true);
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("storage", changed);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("storage", changed);
+    };
+  }, [key]);
   function save(next: T) {
     setValue(next);
     function write() {
+      if (pending.current !== write) return;
+      pending.current = null;
       try {
         if (
           last.current === undefined ||
@@ -36,9 +56,16 @@ export function useStored<T>(
         setError(true);
       }
     }
+    pending.current = write;
     // Serialize the snapshot check and the write across same-origin tabs.
     if (navigator.locks) {
-      void navigator.locks.request(key, write).catch(() => setError(true));
+      void navigator.locks
+        .request(key, async () => {
+          write();
+          // Allow other renderer processes to receive the storage event before handoff.
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        })
+        .catch(() => setError(true));
     } else write();
   }
   return { value, save, error };
